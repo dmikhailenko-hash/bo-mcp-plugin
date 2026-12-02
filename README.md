@@ -222,6 +222,8 @@ block both win over it.
 | `TR_BO_SPEC_PATH` | `server/swagger.cache.json` | local Swagger file |
 | `TR_BO_CATALOG_PATH` | `server/reports.catalog.json` | local report catalogue |
 | `TR_BO_SHOW_ALL_REPORTS` | `false` | `true` also surfaces reports hidden as clutter |
+| `TR_BO_PROFILE` | — | name of a file in `server/profiles/`, e.g. `support-readonly`. Limits the connection to that whitelist |
+| `TR_BO_PROFILE_PATH` | — | the same, as a full path to a profile file anywhere |
 | `TR_BO_TIMEOUT` | `30` | per-request timeout, seconds |
 | `TR_BO_PYTHON` | `python` | route 1 only: interpreter the plugin launches. Set it to `python3` on macOS and Linux. On route 2 you set `command` in `.mcp.json` directly instead. |
 
@@ -250,6 +252,40 @@ are governed by the back office's own per-user permissions, plus the clutter lis
 
 Beyond that, the BO API's own permission system still applies. A colleague who cannot delete users
 in the back-office cannot delete them through this plugin either.
+
+### Profiles — handing out a part of the API instead of all of it
+
+The two switches above subtract: they start from the whole API and take away what is dangerous. A
+profile does the opposite. It names the endpoints and reports a connection may use, and refuses
+everything else.
+
+```
+TR_BO_PROFILE=support-readonly
+```
+
+With a profile active:
+
+- **Only `GET`.** `TR_BO_ALLOW_WRITES` and `TR_BO_ALLOW_DANGEROUS` are ignored — a whitelist another
+  setting could widen would not be one.
+- **Only the listed endpoints.** Anything else is refused by path, before the request is built.
+- **Only the listed reports.** Running or explaining a report outside the list is refused. Reports
+  are matched by **name**, not by id, because ids are assigned per installation and names are not —
+  so the same profile means the same thing on every stand.
+- **The rest is hidden.** `bo_search_endpoints` and `bo_search_reports` drop what the profile does
+  not cover, so the model never proposes a method it cannot call.
+- `bo_status` reports which profile is in force.
+
+`server/profiles/support-readonly.json` ships with the repository: the subset that answers a support,
+risk or operations desk's everyday questions — why an order was rejected, why an account was
+liquidated, what settings apply to an account and where they are inherited from, who changed what and
+when. Each entry carries a `why`, so the list can be reviewed rather than guessed at.
+
+To build your own, copy that file, edit the two lists, and point `TR_BO_PROFILE` at it.
+
+One thing a profile does not do: it runs on the same machine as the person using it, so whoever can
+edit the file can change the list. It scopes what the model reaches for, not what a determined human
+may do. Access that must hold against the person at the keyboard belongs in the BO user's own
+permissions, and the two are meant to be used together.
 
 ## Sharing with colleagues
 

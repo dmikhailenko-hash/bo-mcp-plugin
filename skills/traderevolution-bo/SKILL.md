@@ -97,6 +97,19 @@ user's decision, it belongs in their `.env`, and it should happen only against a
 demo or test server. If a request is refused by a guard, say what was blocked and
 why, and stop there.
 
+### Profiles
+
+`bo_status` may report an active **profile**. A profile is a whitelist: the
+connection has only the endpoints and reports named in it, writes are off
+whatever the other switches say, and everything outside it is already hidden
+from `bo_search_endpoints` and `bo_search_reports`.
+
+So when a profile is active, what you can see is what there is. If answering
+would need something outside it, say plainly which question you cannot answer
+and what the connection would need — do not go looking for a way around it, and
+do not propose editing the profile file to widen it. That list was drawn up
+deliberately; changing it is the owner's decision, not part of answering.
+
 ### Reports
 
 Which reports a person may see is decided by the Back Office, from their own

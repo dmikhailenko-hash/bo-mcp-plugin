@@ -1,0 +1,105 @@
+{
+  "_comment": [
+    "A profile is a whitelist: when one is active the server answers only the",
+    "requests listed here, and only with GET, whatever TR_BO_ALLOW_WRITES says.",
+    "Everything outside the lists is refused, and is also hidden from",
+    "bo_search_endpoints and bo_search_reports, so the model never learns it exists.",
+    "",
+    "Enable it with TR_BO_PROFILE=support-readonly in the .env, then restart.",
+    "",
+    "Reports are matched by NAME, not by id: report ids are per installation,",
+    "names are not. A name here that does not exist on the installation is",
+    "simply never matched; it is not an error."
+  ],
+
+  "name": "support-readonly",
+  "title": "Support, Risk and Operations — read only",
+  "description": "The subset that answers the day-to-day questions of a broker's support, risk and operations desks: why an order was rejected, why an account was liquidated, what settings apply and where they come from, who changed what. Nothing can be modified through it.",
+  "readOnly": true,
+
+  "endpoints": [
+    { "pattern": "^/reports$",                      "why": "list the saved reports" },
+    { "pattern": "^/reports/functions$",            "why": "column functions, to read a report definition" },
+    { "pattern": "^/reports/\\d+$",                 "why": "run a report — narrowed further by the report list below" },
+
+    { "pattern": "^/accounts(/|$)",                 "why": "accounts, their settings, balances, risk counters, daily statistics" },
+    { "pattern": "^/accountDetails$",               "why": "account details" },
+    { "pattern": "^/accountPresets(/|$)",           "why": "the preset an account was created from" },
+    { "pattern": "^/accountOperations(/|$)",        "why": "deposits, withdrawals and adjustments — reading only" },
+    { "pattern": "^/users(/|$)",                    "why": "users, their groups, their instrument groups" },
+    { "pattern": "^/userGroups(/|$)",               "why": "group settings and the group tree" },
+
+    { "pattern": "^/orders(/|$)",                   "why": "order state and the trades that filled it" },
+    { "pattern": "^/trades(/|$)",                   "why": "trade parameters" },
+    { "pattern": "^/positions(/|$)",                "why": "open positions" },
+
+    { "pattern": "^/risks(/|$)",                    "why": "margin and risk plans, including per-level overrides" },
+    { "pattern": "^/commissions(/|$)",              "why": "commission plans, including per-level overrides" },
+    { "pattern": "^/markupPlans(/|$)",              "why": "markup applied to the price" },
+    { "pattern": "^/spreads(/|$)",                  "why": "spread plans" },
+    { "pattern": "^/swaps(/|$)",                    "why": "swap plans" },
+
+    { "pattern": "^/tasks(/|$)",                    "why": "scheduler tasks: what they are and whom they apply to" },
+    { "pattern": "^/sessions(/|$)",                 "why": "trading sessions and holidays" },
+    { "pattern": "^/sessionStatuses(/|$)",          "why": "session statuses" },
+    { "pattern": "^/holidays(/|$)",                 "why": "holiday calendars" },
+
+    { "pattern": "^/routes(/|$)",                   "why": "route settings, statistics and data flow" },
+    { "pattern": "^/ordersRoutings(/|$)",           "why": "which rule sent the order where" },
+    { "pattern": "^/instruments(/|$)",              "why": "instrument settings, routes, quotes and quote history" },
+    { "pattern": "^/instrumentGroups(/|$)",         "why": "instrument groups and their visibility" },
+    { "pattern": "^/tradableInstruments/\\d+/instruments$", "why": "resolve a tradable instrument id" },
+    { "pattern": "^/contracts/\\d+/instruments$",   "why": "instruments of a futures contract" },
+
+    { "pattern": "^/corporateActions(/|$)",         "why": "splits and other corporate actions behind a P&L question" },
+    { "pattern": "^/dividends(/|$)",                "why": "dividends behind a P&L question" },
+
+    { "pattern": "^/connections$",                  "why": "who is connected right now" },
+    { "pattern": "^/statistics$",                   "why": "server statistics" },
+    { "pattern": "^/servers/\\d+/(services|statistics|executors)$", "why": "is the node and its services alive" },
+    { "pattern": "^/fixGateways/\\d+/statistics$",  "why": "is the quote source alive" },
+
+    { "pattern": "^/methods/errors$",               "why": "decode a BO error code into something readable" }
+  ],
+
+  "reports": [
+    { "name": "Rejected orders report",             "why": "why an order was rejected — carries the reason in words" },
+    { "name": "Removed Orders Report",              "why": "why an order was cancelled" },
+    { "name": "Not Filled Orders Report",           "why": "why an order was not filled, or only partly" },
+    { "name": "Not active orders report",           "why": "the same, from the order side" },
+    { "name": "Order History Report",               "why": "the event chain of an order" },
+    { "name": "Order Book History",                 "why": "every event of an order, including partial fills" },
+    { "name": "Order Book Report",                  "why": "current order book state" },
+    { "name": "Executed Orders Report",             "why": "requested price against the price actually filled" },
+    { "name": "Active Orders Report",               "why": "what is live right now" },
+
+    { "name": "Trades Report",                      "why": "the fills themselves: price, fee, rebates" },
+    { "name": "Positions History Report",           "why": "how a position was opened, changed and closed" },
+    { "name": "Positions On Chosen Moment Report",  "why": "position state at a chosen moment — the only way to reconstruct a liquidation" },
+    { "name": "Open Positions Report",              "why": "what is open now" },
+    { "name": "Performance history report",         "why": "P&L per position" },
+    { "name": "Account Performance Report",         "why": "gross and net P&L, fees, spread, swap" },
+
+    { "name": "AutoLiquidation Report",             "why": "the stop-out itself: margin before, level after, closing order" },
+    { "name": "EOD Margin call report",             "why": "margin call days and stop-out flag" },
+    { "name": "Daily risk rule trigger",            "why": "which risk rule fired and when" },
+    { "name": "RR trigger",                         "why": "the same, raw" },
+    { "name": "Current risk rules values",          "why": "current counters against the limits" },
+    { "name": "Loss counters",                      "why": "daily and weekly loss" },
+
+    { "name": "Account Statement Report",           "why": "balance, margin used, available funds — a snapshot, it ignores dates" },
+    { "name": "Balance Summary Report",             "why": "balance before and after, by component" },
+    { "name": "Summary Report",                     "why": "the same across accounts" },
+    { "name": "Fees Report",                        "why": "what was charged and for what" },
+    { "name": "Cash Deposit And Withdrawal Report", "why": "money in and out" },
+
+    { "name": "Scheduler Log Report",               "why": "did the scheduled task run, when, with what status" },
+    { "name": "Back Office Changes Report",         "why": "what was changed in the Back Office, when and by whom" },
+    { "name": "User password change audit",         "why": "password changes" },
+    { "name": "Connections Event History",          "why": "logins, logouts, failed logins, device and app" },
+    { "name": "Event History Report",               "why": "messages and events sent to the client" },
+
+    { "name": "Instrument Statistic Report",        "why": "traded volume and P&L by instrument" },
+    { "name": "Users Report",                       "why": "who the user is, which group, which account" }
+  ]
+}

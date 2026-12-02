@@ -49,6 +49,7 @@ DEFAULT_SPEC_CACHE = os.path.join(SCRIPT_DIR, "swagger.cache.json")
 DEFAULT_CATALOG = os.path.join(SCRIPT_DIR, "reports.catalog.json")
 DEFAULT_NOTES = os.path.join(SCRIPT_DIR, "reports.notes.json")
 DEFAULT_VISIBILITY = os.path.join(SCRIPT_DIR, "reports.visibility.json")
+DEFAULT_PROFILE_DIR = os.path.join(SCRIPT_DIR, "profiles")
 
 DEFAULT_BASE_URL = "https://un-demo.traderevolution.com:8443/proftrading/rest"
 
@@ -117,6 +118,8 @@ CONFIG_KEYS = (
     "TR_BO_INSECURE_TLS",
     "TR_BO_SPEC_PATH",
     "TR_BO_TIMEOUT",
+    "TR_BO_PROFILE",
+    "TR_BO_PROFILE_PATH",
 )
 
 
@@ -885,8 +888,183 @@ class Catalog:
 CATALOG = Catalog()
 
 
+class Profile:
+    """A whitelist of the surface this connection is allowed to see at all.
+
+    The guards above subtract: they start from the whole API and remove what is
+    dangerous. A profile adds: it starts from nothing and permits a named list,
+    which is what you want when the installation belongs to somebody else and
+    only a few questions are in scope.
+
+    Two differences from the guards matter. A profile is read-only no matter
+    what TR_BO_ALLOW_WRITES says, because a whitelist that could be widened by
+    another setting is not one. And it hides as well as refuses: endpoints and
+    reports outside it are stripped from bo_search_endpoints and
+    bo_search_reports, so the model is never tempted by a method it cannot call.
+
+    Reports are matched by name rather than id. Report ids are assigned per
+    installation, names are carried over, so a profile written against one
+    stand still means the same thing on another.
+    """
+
+    def __init__(self) -> None:
+        self.document: dict | None = None
+        self.source = ""
+        self.endpoints: list[tuple] = []
+        self.report_names: dict[str, str] = {}
+        self.loaded = False
+        self._live_names: dict[str, str] | None = None
+
+    # -- loading ------------------------------------------------------------ #
+
+    def load(self) -> None:
+        if self.loaded:
+            return
+        self.loaded = True
+
+        path = os.environ.get("TR_BO_PROFILE_PATH")
+        if not path:
+            name = (os.environ.get("TR_BO_PROFILE") or "").strip()
+            if not name:
+                return
+            path = os.path.join(DEFAULT_PROFILE_DIR, f"{name}.json")
+
+        try:
+            with open(path, "r", encoding="utf-8-sig") as handle:
+                document = json.load(handle)
+        except (OSError, json.JSONDecodeError) as exc:
+            # Failing open would silently hand over the whole API, so refuse to
+            # start instead: an unreadable whitelist is worse than none asked for.
+            log(f"FATAL: profile {path} could not be read ({exc})")
+            raise SystemExit(
+                f"TR_BO_PROFILE points at {path}, which cannot be read: {exc}"
+            )
+
+        self.document = document
+        self.source = path
+        for entry in document.get("endpoints") or []:
+            pattern = entry.get("pattern") if isinstance(entry, dict) else entry
+            if not pattern:
+                continue
+            self.endpoints.append((re.compile(pattern, re.IGNORECASE), pattern))
+        for entry in document.get("reports") or []:
+            name = entry.get("name") if isinstance(entry, dict) else entry
+            if name:
+                self.report_names[name.strip().lower()] = name
+        log(
+            f"profile '{document.get('name') or path}' active: "
+            f"{len(self.endpoints)} endpoint patterns, {len(self.report_names)} reports, read-only"
+        )
+
+    @property
+    def active(self) -> bool:
+        self.load()
+        return self.document is not None
+
+    def describe(self) -> dict:
+        if not self.active:
+            return {"active": False}
+        assert self.document is not None
+        return {
+            "active": True,
+            "name": self.document.get("name"),
+            "title": self.document.get("title"),
+            "description": self.document.get("description"),
+            "source": self.source,
+            "endpointPatterns": len(self.endpoints),
+            "reports": len(self.report_names),
+            "readOnly": True,
+        }
+
+    # -- decisions ----------------------------------------------------------- #
+
+    def allows_path(self, path: str) -> bool:
+        if not self.active:
+            return True
+        candidate = (path or "").split("?", 1)[0]
+        if not candidate.startswith("/"):
+            candidate = "/" + candidate
+        # The same list has to judge a real path (/reports/117) and a spec
+        # template (/reports/{reportId}), because search and describe speak in
+        # templates. Standing a digit in for each placeholder makes them equal.
+        candidate = re.sub(r"\{[^}]*\}", "1", candidate)
+        return any(expression.match(candidate) for expression, _ in self.endpoints)
+
+    def allows_report_name(self, name: str) -> bool:
+        if not self.active:
+            return True
+        return (name or "").strip().lower() in self.report_names
+
+    def report_name(self, report_id) -> str:
+        """Resolve a report id to its name, locally if possible.
+
+        The local catalogue is built against this very installation, so it is
+        normally enough. When it is missing or stale, ask the server once and
+        remember the answer for the life of the process.
+        """
+        wanted = str(report_id)
+        CATALOG.load()
+        for report in (CATALOG.catalog or {}).get("reports") or []:
+            if str(report.get("id")) == wanted:
+                return report.get("name") or ""
+
+        if self._live_names is None:
+            self._live_names = {}
+            try:
+                AUTH.ensure()
+                result = http_request("GET", base_url() + "/reports", headers=AUTH.header())
+                for report in result.json() or []:
+                    self._live_names[str(report.get("id"))] = report.get("name") or ""
+            except Exception as exc:  # noqa: BLE001 - diagnostics only
+                log(f"could not list reports to resolve names ({exc})")
+        return self._live_names.get(wanted, "")
+
+    # -- enforcement --------------------------------------------------------- #
+
+    def require_method(self, method: str) -> None:
+        if not self.active or method == "GET":
+            return
+        assert self.document is not None
+        raise ToolError(
+            f"{method} is blocked: this connection runs under the "
+            f"'{self.document.get('name')}' profile, which is read-only. "
+            "Only GET is allowed, and TR_BO_ALLOW_WRITES does not change that."
+        )
+
+    def require_path(self, method: str, path: str) -> None:
+        if not self.active or self.allows_path(path):
+            return
+        assert self.document is not None
+        raise ToolError(
+            f"{method} {path} is not part of the '{self.document.get('name')}' profile. "
+            f"This connection is limited to the endpoints listed in {self.source}. "
+            "If this question genuinely needs that endpoint, say so rather than working "
+            "around it: the list is meant to be reviewed, not bypassed."
+        )
+
+    def require_report(self, report_id) -> None:
+        if not self.active:
+            return
+        assert self.document is not None
+        name = self.report_name(report_id)
+        if self.allows_report_name(name):
+            return
+        label = f"{name} ({report_id})" if name else str(report_id)
+        raise ToolError(
+            f"Report {label} is not part of the '{self.document.get('name')}' profile. "
+            f"The reports this connection may run are listed in {self.source}. "
+            "Use bo_search_reports to see them."
+        )
+
+
+PROFILE = Profile()
+
+
 def check_permitted(method: str, path: str) -> None:
     method = method.upper()
+
+    PROFILE.require_method(method)
+    PROFILE.require_path(method, path)
 
     if method in WRITE_METHODS and not env_flag("TR_BO_ALLOW_WRITES"):
         raise ToolError(
@@ -967,8 +1145,9 @@ def tool_status(_: dict) -> dict:
         "credentialsConfigured": credentials_configured,
         "auth": auth_state,
         "reportCatalog": catalog_state,
+        "profile": PROFILE.describe(),
         "permissions": {
-            "writesAllowed": env_flag("TR_BO_ALLOW_WRITES"),
+            "writesAllowed": env_flag("TR_BO_ALLOW_WRITES") and not PROFILE.active,
             "dangerousEndpointsAllowed": env_flag("TR_BO_ALLOW_DANGEROUS"),
             "tlsVerification": "disabled" if env_flag("TR_BO_INSECURE_TLS") else "enabled",
         },
@@ -992,13 +1171,24 @@ def tool_fetch_spec(_: dict) -> dict:
 def tool_search_endpoints(arguments: dict) -> dict:
     limit = int(arguments.get("limit") or 25)
     limit = max(1, min(limit, 100))
+    # Under a profile, searching has to see the whole spec and then drop what is
+    # out of scope — otherwise a page of hidden matches would crowd out the
+    # allowed ones and the search would come back empty for no visible reason.
     results = SPEC.search(
         query=arguments.get("query") or "",
         method=arguments.get("method"),
         tag=arguments.get("tag"),
-        limit=limit,
+        limit=limit if not PROFILE.active else min(100, limit * 4),
     )
-    return {"count": len(results), "results": results}
+    if PROFILE.active:
+        results = [
+            result for result in results
+            if result.get("method") == "GET" and PROFILE.allows_path(result.get("path") or "")
+        ][:limit]
+    payload = {"count": len(results), "results": results}
+    if PROFILE.active:
+        payload["profile"] = PROFILE.document.get("name")  # type: ignore[union-attr]
+    return payload
 
 
 def tool_describe_endpoint(arguments: dict) -> dict:
@@ -1006,6 +1196,8 @@ def tool_describe_endpoint(arguments: dict) -> dict:
     method = arguments.get("method")
     if not path or not method:
         raise ToolError("bo_describe_endpoint requires both 'path' and 'method'.")
+    PROFILE.require_method(method.upper())
+    PROFILE.require_path(method.upper(), path)
     return SPEC.describe(path, method)
 
 
@@ -1018,6 +1210,7 @@ def check_report_permitted(path: str) -> None:
     match = re.match(r"^/reports/(\d+)\b", path)
     if not match:
         return
+    PROFILE.require_report(match.group(1))
     CATALOG.load()
     if not CATALOG.visibility:
         return
@@ -1044,9 +1237,17 @@ def tool_search_reports(arguments: dict) -> dict:
     stale = CATALOG.stale_for_base_url()
     if stale:
         payload["catalogWarning"] = stale
+    hidden_by_profile = 0
+    if PROFILE.active:
+        kept = [r for r in results if PROFILE.allows_report_name(r.get("name") or "")]
+        hidden_by_profile = len(results) - len(kept)
+        results = kept
+        payload["profile"] = PROFILE.document.get("name")  # type: ignore[union-attr]
     payload["count"] = len(results)
     if CATALOG.last_search_hidden:
         payload["hiddenFromThisConnection"] = CATALOG.last_search_hidden
+    if hidden_by_profile:
+        payload["outsideProfile"] = hidden_by_profile
     payload["results"] = results
     return payload
 
@@ -1055,6 +1256,7 @@ def tool_explain_report(arguments: dict) -> dict:
     report_id = arguments.get("reportId")
     if report_id is None or report_id == "":
         raise ToolError("bo_explain_report requires 'reportId'.")
+    PROFILE.require_report(report_id)
     explained = CATALOG.explain(report_id)
     stale = CATALOG.stale_for_base_url()
     if not stale:
@@ -1464,11 +1666,21 @@ def main() -> None:
     configure_streams()
     drop_unexpanded_placeholders()
     load_dotenv()
-    log(
-        f"starting, base={base_url()}, "
-        f"writes={'on' if env_flag('TR_BO_ALLOW_WRITES') else 'off'}, "
-        f"dangerous={'on' if env_flag('TR_BO_ALLOW_DANGEROUS') else 'off'}"
-    )
+    # Loading the profile first means an unreadable one stops the server here,
+    # before anything can be asked of it.
+    PROFILE.load()
+    if PROFILE.active:
+        log(
+            f"starting, base={base_url()}, "
+            f"profile={PROFILE.document.get('name')} (read-only, "  # type: ignore[union-attr]
+            f"{len(PROFILE.endpoints)} endpoint patterns, {len(PROFILE.report_names)} reports)"
+        )
+    else:
+        log(
+            f"starting, base={base_url()}, "
+            f"writes={'on' if env_flag('TR_BO_ALLOW_WRITES') else 'off'}, "
+            f"dangerous={'on' if env_flag('TR_BO_ALLOW_DANGEROUS') else 'off'}"
+        )
 
     # Preload the spec if one is already on disk; absence is not an error.
     try:

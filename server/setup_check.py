@@ -203,6 +203,26 @@ def check_skill() -> None:
     )
 
 
+def check_profile() -> None:
+    """A profile is deliberate, so say so plainly either way."""
+    try:
+        bo.PROFILE.load()
+    except SystemExit as exc:
+        report(False, "Profile could not be read", str(exc))
+        return
+    if not bo.PROFILE.active:
+        return
+    document = bo.PROFILE.document or {}
+    report(
+        True,
+        f"Profile active: {document.get('name')}",
+        f"{len(bo.PROFILE.endpoints)} endpoint patterns, {len(bo.PROFILE.report_names)} reports, "
+        "read-only.\n"
+        f"Defined in {bo.PROFILE.source}\n"
+        "Everything outside those lists is refused and hidden from search.",
+    )
+
+
 def main() -> int:
     print("TraderEvolution Back-Office MCP - setup check\n")
 
@@ -211,6 +231,7 @@ def main() -> int:
 
     check_python()
     check_env_file()
+    check_profile()
     check_skill()
 
     if check_credentials() and check_reachable() and check_auth():
