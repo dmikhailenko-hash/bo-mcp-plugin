@@ -1,0 +1,4 @@
+{
+  "_comment": "This build is limited to the support-readonly profile. Remove this file to restore the full API — see the Profiles section of the README.",
+  "use": "support-readonly"
+}
