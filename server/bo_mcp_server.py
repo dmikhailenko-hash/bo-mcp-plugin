@@ -925,20 +925,32 @@ class Profile:
         path = os.environ.get("TR_BO_PROFILE_PATH")
         if not path:
             name = (os.environ.get("TR_BO_PROFILE") or "").strip()
-            if not name:
-                return
-            path = os.path.join(DEFAULT_PROFILE_DIR, f"{name}.json")
+            if name:
+                path = os.path.join(DEFAULT_PROFILE_DIR, f"{name}.json")
+            else:
+                # A build meant for somebody else's hands can make a profile the
+                # default by shipping profiles/_default.json. Then forgetting the
+                # environment variable narrows the connection instead of opening it.
+                fallback = os.path.join(DEFAULT_PROFILE_DIR, "_default.json")
+                if not os.path.isfile(fallback):
+                    return
+                path = fallback
 
         try:
             with open(path, "r", encoding="utf-8-sig") as handle:
                 document = json.load(handle)
+            # _default.json may simply name the profile to use, so the real list
+            # is not duplicated and cannot drift from it.
+            pointer = (document.get("use") or "").strip() if isinstance(document, dict) else ""
+            if pointer:
+                path = os.path.join(DEFAULT_PROFILE_DIR, f"{pointer}.json")
+                with open(path, "r", encoding="utf-8-sig") as handle:
+                    document = json.load(handle)
         except (OSError, json.JSONDecodeError) as exc:
             # Failing open would silently hand over the whole API, so refuse to
             # start instead: an unreadable whitelist is worse than none asked for.
             log(f"FATAL: profile {path} could not be read ({exc})")
-            raise SystemExit(
-                f"TR_BO_PROFILE points at {path}, which cannot be read: {exc}"
-            )
+            raise SystemExit(f"The profile at {path} cannot be read: {exc}")
 
         self.document = document
         self.source = path

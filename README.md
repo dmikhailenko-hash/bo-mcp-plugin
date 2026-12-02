@@ -282,6 +282,19 @@ when. Each entry carries a `why`, so the list can be reviewed rather than guesse
 
 To build your own, copy that file, edit the two lists, and point `TR_BO_PROFILE` at it.
 
+#### Making a profile the default
+
+A build prepared for somebody else should not depend on them remembering a setting: forgetting one
+must narrow the connection, never open it. Add `server/profiles/_default.json` naming the profile to
+use, and it applies whenever `TR_BO_PROFILE` is unset:
+
+```json
+{ "use": "support-readonly" }
+```
+
+An explicit `TR_BO_PROFILE` still wins, so the same clone can be pointed at another profile without
+editing anything. Removing the file is what restores the full API, and that is a visible act.
+
 Check that a profile does what it claims — offline, without logging in:
 
 ```bash
