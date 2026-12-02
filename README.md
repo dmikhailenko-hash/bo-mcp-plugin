@@ -282,6 +282,17 @@ when. Each entry carries a `why`, so the list can be reviewed rather than guesse
 
 To build your own, copy that file, edit the two lists, and point `TR_BO_PROFILE` at it.
 
+Check that a profile does what it claims — offline, without logging in:
+
+```bash
+python server/test_profile.py                 # support-readonly
+python server/test_profile.py my-own-profile  # or your own
+```
+
+It probes every pattern in the list, confirms that excluded paths and reports are refused, that
+writes stay blocked with both switches forced on, and that search hides the rest. Report ids are
+read from your own catalogue, so it is meaningful on any installation.
+
 One thing a profile does not do: it runs on the same machine as the person using it, so whoever can
 edit the file can change the list. It scopes what the model reaches for, not what a determined human
 may do. Access that must hold against the person at the keyboard belongs in the BO user's own

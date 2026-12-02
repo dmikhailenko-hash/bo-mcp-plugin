@@ -35,9 +35,11 @@
 
     { "pattern": "^/risks(/|$)",                    "why": "margin and risk plans, including per-level overrides" },
     { "pattern": "^/commissions(/|$)",              "why": "commission plans, including per-level overrides" },
-    { "pattern": "^/markupPlans(/|$)",              "why": "markup applied to the price" },
+    { "pattern": "^/markups(/|$)",                  "why": "markup applied to the price" },
     { "pattern": "^/spreads(/|$)",                  "why": "spread plans" },
-    { "pattern": "^/swaps(/|$)",                    "why": "swap plans" },
+    { "pattern": "^/swaps(/|$)",                    "why": "swap plans — overnight cost on a held position" },
+    { "pattern": "^/interests(/|$)",                "why": "interest on balance" },
+    { "pattern": "^/custodies(/|$)",                "why": "custodial plans" },
 
     { "pattern": "^/tasks(/|$)",                    "why": "scheduler tasks: what they are and whom they apply to" },
     { "pattern": "^/sessions(/|$)",                 "why": "trading sessions and holidays" },
