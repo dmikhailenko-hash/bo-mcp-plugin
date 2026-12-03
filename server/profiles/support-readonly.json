@@ -66,6 +66,7 @@
 
   "reports": [
     { "name": "Rejected orders report",             "why": "why an order was rejected — carries the reason in words" },
+    { "name": "Rejected Events",                    "why": "the same report, under the name some installations use" },
     { "name": "Removed Orders Report",              "why": "why an order was cancelled" },
     { "name": "Not Filled Orders Report",           "why": "why an order was not filled, or only partly" },
     { "name": "Not active orders report",           "why": "the same, from the order side" },
@@ -86,8 +87,11 @@
     { "name": "EOD Margin call report",             "why": "margin call days and stop-out flag" },
     { "name": "Daily risk rule trigger",            "why": "which risk rule fired and when" },
     { "name": "RR trigger",                         "why": "the same, raw" },
+    { "name": "Risk rule trigger",                  "why": "the same, under the name some installations use" },
     { "name": "Current risk rules values",          "why": "current counters against the limits" },
     { "name": "Loss counters",                      "why": "daily and weekly loss" },
+    { "name": "Loss counters report",               "why": "the same, under the name some installations use" },
+    { "name": "Account Daily Values",               "why": "equity, margin used, maintenance margin and risk level per account per day — historical, unlike Account Statement Report" },
 
     { "name": "Account Statement Report",           "why": "balance, margin used, available funds — a snapshot, it ignores dates" },
     { "name": "Balance Summary Report",             "why": "balance before and after, by component" },
@@ -99,9 +103,10 @@
     { "name": "Back Office Changes Report",         "why": "what was changed in the Back Office, when and by whom" },
     { "name": "User password change audit",         "why": "password changes" },
     { "name": "Connections Event History",          "why": "logins, logouts, failed logins, device and app" },
-    { "name": "Event History Report",               "why": "messages and events sent to the client" },
+    { "name": "Event History Report",               "why": "account events in full text, including the stop-out itself: balance, maintenance margin, initial margin req, margin available, projected balance, stop out level, margin level after stop out, and the closing order. Where AutoLiquidation Report is absent, this is the source it reads from" },
 
     { "name": "Instrument Statistic Report",        "why": "traded volume and P&L by instrument" },
+    { "name": "Trading Halt Report",                "why": "which instruments are halted right now; the history of the transitions is in Back Office Changes Report" },
     { "name": "Users Report",                       "why": "who the user is, which group, which account" }
   ]
 }
