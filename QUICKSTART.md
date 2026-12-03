@@ -23,9 +23,13 @@
 ## 1. Скачать
 
 ```bash
-git clone https://github.com/dmikhailenko-hash/bo-mcp-plugin.git
+git clone -b ttp https://github.com/dmikhailenko-hash/bo-mcp-plugin.git
 cd bo-mcp-plugin
 ```
+
+Ветку указывать обязательно. `ttp` — урезанная сборка: она отдаёт только
+эндпойнты и отчёты из профиля `support-readonly` и работает исключительно на
+чтение. Без `-b ttp` заберётся ветка по умолчанию, а это весь API.
 
 ## 2. Настроить
 

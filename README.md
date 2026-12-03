@@ -98,9 +98,9 @@ guardrail to make something work.
 
 ## Installation
 
-There are two routes. Try route 1 first; if your Claude Code answers
-`/plugin isn't available in this environment`, use route 2. The server is identical either way —
-only the wiring differs.
+There are two routes. **On this branch, use route 2**, or route 1 pointed at a local clone.
+A plain `/plugin marketplace add dmikhailenko-hash/bo-mcp-plugin` installs the repository's
+default branch, which carries the whole API rather than this restricted build.
 
 ### Route 1 — as a plugin
 
@@ -108,6 +108,10 @@ only the wiring differs.
 /plugin marketplace add dmikhailenko-hash/bo-mcp-plugin
 /plugin install traderevolution-bo@bo-mcp-plugin
 ```
+
+**That first line installs the default branch, not this one.** For the restricted build, clone
+`ttp` first and point the marketplace at the directory instead, as described at the end of this
+section.
 
 Then open `/plugin`, select **traderevolution-bo**, and fill in the configuration:
 
@@ -131,8 +135,12 @@ This works in every environment, including those where `/plugin` is disabled.
 **Step 1.** Clone the repository anywhere:
 
 ```bash
-git clone https://github.com/dmikhailenko-hash/bo-mcp-plugin.git
+git clone -b ttp https://github.com/dmikhailenko-hash/bo-mcp-plugin.git
 ```
+
+The branch is not optional. `ttp` is the restricted build: it serves only the endpoints and
+reports listed in the `support-readonly` profile, read-only. Without `-b ttp` you get the
+default branch, which is the whole API.
 
 **Step 2.** Register the server. For one project, add this to `.mcp.json` in the project root:
 
@@ -323,9 +331,9 @@ the repository never carries a credential.
 > If not, install it from [python.org](https://www.python.org/downloads/). There are no packages to
 > install afterwards — the server uses only the standard library.
 >
-> **2.** Clone the repo:
+> **2.** Clone the repo. The branch matters — `ttp` is the restricted, read-only build:
 > ```bash
-> git clone <repo-url>
+> git clone -b ttp <repo-url>
 > cd bo-mcp-plugin
 > ```
 >
