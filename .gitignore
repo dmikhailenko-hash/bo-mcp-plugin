@@ -28,3 +28,9 @@ venv/
 *.tmp
 temp/
 .cache
+
+# Report catalogue — harvested per installation by build_report_catalog.py.
+# Report ids, names and columns differ between stands, so a catalogue committed
+# here would describe somebody else's reports, and would carry one broker's
+# report inventory into every clone. Build your own after configuring.
+server/reports.catalog.json
