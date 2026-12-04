@@ -51,9 +51,12 @@ model's context, so a question that needs one works as *search → describe → 
 Brokers mostly ask *what a report means*, not for its rows. The API cannot answer that — it lists
 reports and runs them, but never returns their definition. So the plugin keeps two local files:
 
-- **`server/reports.catalog.json`** — harvested from your server by `build_report_catalog.py`, which
-  runs every saved report over a one-minute window in 2019 and keeps the column headers that come
-  back. Report names, ids and columns only; no client data.
+- **`server/reports.catalog.json`** — harvested from *your* server by `build_report_catalog.py`,
+  which runs every saved report over a one-minute window in 2019 and keeps the column headers that
+  come back. Report names, ids and columns only; no rows. It is git-ignored and not shipped: ids and
+  names differ between installations, so a catalogue from one stand describes the wrong reports on
+  another, and committing one would carry a broker's report inventory into every clone. Build it
+  once, after configuring the connection.
 - **`server/reports.notes.json`** — written by hand: what a row represents, how columns relate, and
   the traps. Deliberately a separate file, so rebuilding the catalogue never destroys it.
 
@@ -198,9 +201,10 @@ tried. Save `swagger.json` yourself and point `TR_BO_SPEC_PATH` at it, or drop i
 python server/build_report_catalog.py
 ```
 
-This takes a couple of minutes and probes every saved report for its columns. The repository ships a
-catalogue built against the demo stand; if you point at a different BO, rebuild, or the report tools
-will describe the wrong reports.
+This takes a couple of minutes and probes every saved report for its columns. No catalogue is
+shipped, so until you build one `bo_search_reports` and `bo_explain_report` have nothing to read and
+`setup_check.py` reports it. Rebuild after pointing the connection at a different BO, or the report
+tools will describe the wrong reports.
 
 ## Configuration reference
 
@@ -341,17 +345,19 @@ the repository never carries a credential.
 > Prefer to edit the file yourself? Copy `.env.example` to `.env` and set `TR_BO_BASE_URL`,
 > `TR_BO_LOGIN` and `TR_BO_PASSWORD`.
 >
-> **4.** Verify everything, and fix whatever it reports:
+> **4.** Build the report catalogue for your stand — a couple of minutes:
+> ```bash
+> python server/build_report_catalog.py
+> ```
+> None is shipped, because report ids and names are per-installation. Do this before the next step
+> and it will have nothing to report.
+>
+> **5.** Verify everything, and fix whatever it reports:
 > ```bash
 > python server/setup_check.py
 > ```
 > On success it prints the exact `.mcp.json` block for your path. Paste it into `.mcp.json` in your
 > project root (or into `~/.claude/settings.json` to have it everywhere) and restart Claude Code.
->
-> **5.** Build the report catalogue for your stand — a couple of minutes:
-> ```bash
-> python server/build_report_catalog.py
-> ```
 >
 > **6.** Install the skill, which teaches Claude how to use all of this:
 > ```bash
