@@ -98,6 +98,7 @@
     { "name": "Summary Report",                     "why": "the same across accounts" },
     { "name": "Fees Report",                        "why": "what was charged and for what" },
     { "name": "Cash Deposit And Withdrawal Report", "why": "money in and out" },
+    { "name": "Statement report",                   "why": "every balance movement of an account over a period in one place: trades, fees and adjustments side by side, which is what shows whether charges rather than the trading result carried an account to its loss limit" },
 
     { "name": "Scheduler Log Report",               "why": "did the scheduled task run, when, with what status" },
     { "name": "Back Office Changes Report",         "why": "what was changed in the Back Office, when and by whom" },
