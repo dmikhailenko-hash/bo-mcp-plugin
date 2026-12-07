@@ -318,6 +318,11 @@ It probes every pattern in the list, confirms that excluded paths and reports ar
 writes stay blocked with both switches forced on, and that search hides the rest. Report ids are
 read from your own catalogue, so it is meaningful on any installation.
 
+Until that catalogue exists, the report check and the search check are skipped, and the output says
+which and why. So run the script twice: once on the fresh clone, before the first question, where it
+proves the path and write rules offline without a login, and once more after
+`build_report_catalog.py`, when the two remaining checks finally have something to read.
+
 One thing a profile does not do: it runs on the same machine as the person using it, so whoever can
 edit the file can change the list. It scopes what the model reaches for, not what a determined human
 may do. Access that must hold against the person at the keyboard belongs in the BO user's own
